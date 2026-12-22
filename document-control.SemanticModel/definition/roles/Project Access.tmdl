@@ -1,0 +1,15 @@
+/// Users see only the projects listed for them in security_user_project.
+role 'Project Access'
+	modelPermission: read
+
+	tablePermission dim_project =
+			dim_project[project_id]
+			    IN CALCULATETABLE (
+			        VALUES ( security_user_project[project_id] ),
+			        security_user_project[user_email] = USERPRINCIPALNAME ()
+			    )
+
+	tablePermission security_user_project = security_user_project[user_email] = USERPRINCIPALNAME ()
+
+	annotation PBI_Id = bfa5689caa034be4ab8a404b50c2c792
+

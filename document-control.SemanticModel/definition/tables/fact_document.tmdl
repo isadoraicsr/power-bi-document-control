@@ -1,0 +1,158 @@
+/// One row per document. Fictional data.
+table fact_document
+	lineageTag: 0d95881c-b549-49aa-9fd8-d75b53503a68
+
+	measure 'Report Date' = DATE ( 2026, 6, 30 )
+		formatString: yyyy-mm-dd
+		lineageTag: 11cdf2d8-258e-40ce-9295-2dfa4471e9f6
+
+	measure Documents = COUNTROWS ( fact_document )
+		formatString: 0
+		lineageTag: 9484998b-59e1-437c-aa05-9d0fa6cffdb9
+
+	measure Issued = CALCULATE ( [Documents], NOT ISBLANK ( fact_document[first_issue_date] ) )
+		formatString: 0
+		lineageTag: 05a84c56-487f-4b5d-a44e-df502af158a7
+
+	measure 'To Issue' = CALCULATE ( [Documents], ISBLANK ( fact_document[first_issue_date] ) )
+		formatString: 0
+		lineageTag: b71de0b2-9fa3-4aa0-94fc-990fb4bd29e4
+
+	measure 'Issued On Time' = CALCULATE ( [Documents], fact_document[is_on_time] = 1 )
+		formatString: 0
+		lineageTag: 25bf95b5-c2ff-45b2-ba97-1f7837ea1e2c
+
+	measure 'On-Time Rate' = DIVIDE ( [Issued On Time], [Issued] )
+		formatString: 0%
+		lineageTag: 6a074650-9783-4cc8-a8d3-ce038f770c5e
+
+	measure Overdue =
+			VAR ReportDate = [Report Date]
+			RETURN
+			    CALCULATE (
+			        [Documents],
+			        ISBLANK ( fact_document[first_issue_date] ),
+			        NOT ISBLANK ( fact_document[planned_date] ),
+			        fact_document[planned_date] < ReportDate,
+			        fact_document[is_exempt] = 0
+			    )
+		formatString: 0
+		lineageTag: ad108dc9-6037-471e-aae6-c4b62a9f1eb1
+
+	measure Planned =
+			SWITCH (
+			    SELECTEDVALUE ( scenario[scenario], "Baseline" ),
+			    "Baseline", [Documents],
+			    "Reprogrammed",
+			        CALCULATE (
+			            [Documents],
+			            USERELATIONSHIP ( fact_document[planned_date], dim_date[date] )
+			        )
+			)
+		formatString: 0
+		lineageTag: 74284d58-5c46-4a58-ac4a-ca067245cdfa
+
+	measure 'Issued by Issue Date' =
+			CALCULATE (
+			    [Documents],
+			    NOT ISBLANK ( fact_document[first_issue_date] ),
+			    USERELATIONSHIP ( fact_document[first_issue_date], dim_date[date] )
+			)
+		formatString: 0
+		lineageTag: 0733d6c0-7ecc-4129-9dd9-65de82cff8de
+
+	measure 'Avg Working Days Overdue' =
+			VAR ReportDate = [Report Date]
+			VAR OverdueDocuments =
+			    FILTER (
+			        fact_document,
+			        ISBLANK ( fact_document[first_issue_date] )
+			            && NOT ISBLANK ( fact_document[planned_date] )
+			            && fact_document[planned_date] < ReportDate
+			            && fact_document[is_exempt] = 0
+			    )
+			RETURN
+			    AVERAGEX (
+			        OverdueDocuments,
+			        COUNTROWS (
+			            FILTER (
+			                ALL ( dim_date ),
+			                dim_date[date] > fact_document[planned_date]
+			                    && dim_date[date] <= ReportDate
+			                    && dim_date[is_working_day]
+			            )
+			        ) + 0
+			    )
+		formatString: 0.0
+		lineageTag: 817f9b7b-538b-4610-acc7-53c6d430ac47
+
+	column document_code
+		dataType: string
+		lineageTag: 2df57bac-a1b8-45d2-b611-ebe4cba13b62
+		sourceColumn: document_code
+
+	column project_id
+		dataType: string
+		lineageTag: 990238ca-86a4-41ee-a82b-ffe67fefe08c
+		sourceColumn: project_id
+
+	column discipline
+		dataType: string
+		lineageTag: a5f5a072-1bec-46e8-a37e-3832d6288427
+		sourceColumn: discipline
+
+	column baseline_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 0cbf42b5-5075-4c63-bc0e-b0c8d003940f
+		sourceColumn: baseline_date
+
+	column planned_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 62efafb0-72cd-44c3-bdd5-30b6d16ac872
+		sourceColumn: planned_date
+
+	column first_issue_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 99804d34-dfb4-415f-88a6-30bd64d3537d
+		sourceColumn: first_issue_date
+
+	column latest_transmittal
+		dataType: string
+		lineageTag: fd4f3760-a7ca-415d-bc64-3b88e424faee
+		sourceColumn: latest_transmittal
+
+	column is_on_time
+		dataType: int64
+		lineageTag: 1b292b85-a89e-4861-af24-e5b086acc6c0
+		summarizeBy: none
+		sourceColumn: is_on_time
+
+	column is_exempt
+		dataType: int64
+		lineageTag: 45329c21-01a1-4a87-b56d-8639398af817
+		summarizeBy: none
+		sourceColumn: is_exempt
+
+	partition fact_document = m
+		mode: import
+		source =
+				let
+				    Source = #table(
+				        type table [document_code = text, project_id = text, discipline = text, baseline_date = date, planned_date = date, first_issue_date = nullable date, latest_transmittal = nullable text, is_on_time = Int64.Type, is_exempt = Int64.Type],
+				        {
+				            {"DOC-001", "P-100", "Civil", #date(2026,5,4), #date(2026,5,4), #date(2026,5,4), "TR-003", 1, 0},
+				            {"DOC-002", "P-100", "Civil", #date(2026,5,18), #date(2026,5,18), #date(2026,5,25), null, 0, 0},
+				            {"DOC-003", "P-100", "Electrical", #date(2026,6,1), #date(2026,6,15), #date(2026,6,12), "TR-004", 1, 0},
+				            {"DOC-004", "P-100", "Electrical", #date(2026,6,8), #date(2026,6,8), null, null, 0, 0},
+				            {"DOC-005", "P-200", "Civil", #date(2026,6,10), #date(2026,6,10), #date(2026,6,10), "TR-005", 1, 0},
+				            {"DOC-006", "P-200", "Mechanical", #date(2026,6,12), #date(2026,7,10), null, null, 0, 0},
+				            {"DOC-007", "P-200", "Mechanical", #date(2026,6,22), #date(2026,6,22), null, null, 0, 1},
+				            {"DOC-008", "P-200", "Civil", #date(2026,7,6), #date(2026,7,6), null, null, 0, 0}
+				        }
+				    )
+				in
+				    Source
+

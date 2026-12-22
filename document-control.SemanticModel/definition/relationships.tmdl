@@ -1,0 +1,18 @@
+relationship document_project
+	fromColumn: fact_document.project_id
+	toColumn: dim_project.project_id
+
+relationship document_baseline_date
+	fromColumn: fact_document.baseline_date
+	toColumn: dim_date.date
+
+relationship document_planned_date
+	isActive: false
+	fromColumn: fact_document.planned_date
+	toColumn: dim_date.date
+
+relationship document_first_issue_date
+	isActive: false
+	fromColumn: fact_document.first_issue_date
+	toColumn: dim_date.date
+

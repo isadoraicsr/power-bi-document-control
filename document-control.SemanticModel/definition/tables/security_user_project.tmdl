@@ -1,0 +1,23 @@
+/// Fictional users. Used only by row-level security.
+table security_user_project
+	isHidden
+	lineageTag: 47f4f703-1f3f-45f7-af56-ed6115e01114
+
+	column user_email
+		dataType: string
+		lineageTag: 52a739d9-876c-417e-8dbd-f698bdb05ac9
+		sourceColumn: user_email
+
+	column project_id
+		dataType: string
+		lineageTag: cb24f50f-b67e-443b-8820-8be10101e516
+		sourceColumn: project_id
+
+	partition security_user_project = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [user_email = text, project_id = text], {{"coordinator@example.com", "P-100"}, {"coordinator@example.com", "P-200"}, {"analyst@example.com", "P-200"}})
+				in
+				    Source
+

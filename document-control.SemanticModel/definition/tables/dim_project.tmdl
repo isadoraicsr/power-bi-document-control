@@ -1,0 +1,22 @@
+/// Fictional projects.
+table dim_project
+	lineageTag: 18e5594f-7130-4835-9481-815518ac8b2f
+
+	column project_id
+		dataType: string
+		lineageTag: c094dde6-8250-47c1-8b63-2db81105b6b6
+		sourceColumn: project_id
+
+	column project_name
+		dataType: string
+		lineageTag: c660aacb-968d-4bf0-a3ab-7eb50cb95135
+		sourceColumn: project_name
+
+	partition dim_project = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [project_id = text, project_name = text], {{"P-100", "Project Alpha"}, {"P-200", "Project Beta"}})
+				in
+				    Source
+

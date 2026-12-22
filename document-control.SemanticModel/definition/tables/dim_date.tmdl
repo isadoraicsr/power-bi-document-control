@@ -1,0 +1,33 @@
+/// Calendar with working days. Holidays listed are examples for 2026.
+table dim_date
+	lineageTag: 7cf65ca4-9f2d-4248-8264-bb678c5b47d9
+
+	column date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 37773953-35ca-4abc-af95-d51778c6bd6f
+		sourceColumn: date
+
+	column month_start
+		dataType: dateTime
+		formatString: yyyy-mm
+		lineageTag: 8f678be2-bdb3-4377-b6ad-049f31a45b0d
+		sourceColumn: month_start
+
+	column is_working_day
+		dataType: boolean
+		lineageTag: 99082379-e45e-4365-b5ba-a09642c5db6c
+		sourceColumn: is_working_day
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				    Holidays = {#date(2026,1,1), #date(2026,4,3), #date(2026,4,21), #date(2026,5,1), #date(2026,6,4), #date(2026,9,7), #date(2026,10,12), #date(2026,11,2), #date(2026,11,20), #date(2026,12,25)},
+				    Dates = List.Dates(#date(2026,1,1), 365, #duration(1,0,0,0)),
+				    Source = Table.FromList(Dates, Splitter.SplitByNothing(), type table [date = date]),
+				    AddMonth = Table.AddColumn(Source, "month_start", each Date.StartOfMonth([date]), type date),
+				    AddWorkingDay = Table.AddColumn(AddMonth, "is_working_day", each Date.DayOfWeek([date], Day.Monday) < 5 and not List.Contains(Holidays, [date]), type logical)
+				in
+				    AddWorkingDay
+

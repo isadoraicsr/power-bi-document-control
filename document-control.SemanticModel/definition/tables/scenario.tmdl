@@ -1,0 +1,17 @@
+/// Disconnected slicer for the planned curve.
+table scenario
+	lineageTag: 442e95a1-afa7-43b0-a63f-83ea1f016c76
+
+	column scenario
+		dataType: string
+		lineageTag: 2e353745-ecd3-4b79-8848-bda6a4ca9fe5
+		sourceColumn: scenario
+
+	partition scenario = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [scenario = text], {{"Baseline"}, {"Reprogrammed"}})
+				in
+				    Source
+
